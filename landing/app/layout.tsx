@@ -1,5 +1,14 @@
-import '../../shared/base.css';
-import './landing.css';
-export const metadata={title:'GatherNote | A QR guestbook for your event',description:'Collect the little things your guests want to say. Create a QR guestbook, approve their notes, and share a colorful memory wall.'};
-export default function Layout({children}:{children:React.ReactNode}){return <html lang="en"><body>{children}</body></html>}
-
+import "../../shared/base.css";
+import "./landing.css";
+export const metadata = {
+  title: "GatherNote | A QR guestbook for your event",
+  description:
+    "Collect the little things your guests want to say. Create a QR guestbook, approve their notes, and share a colorful memory wall.",
+};
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
