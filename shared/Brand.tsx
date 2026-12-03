@@ -1,11 +1,15 @@
 import React from "react";
-import { NotebookPen } from "lucide-react";
+
 export function Brand() {
   return (
     <a className="brand" href="/" aria-label="GatherNote home">
-      <span className="mark">
-        <NotebookPen size={23} />
-      </span>
+      <img
+        className="mark"
+        width={36}
+        height={36}
+        src="/gathernote.svg"
+        alt=""
+      />
       GatherNote
     </a>
   );

@@ -1,5 +1,5 @@
 import mongoose, { Schema } from "mongoose";
-const timestamps = { timestamps: true };
+const timestamps = { timestamps: true } as const;
 export const User = mongoose.model(
   "Host",
   new Schema(
@@ -7,7 +7,8 @@ export const User = mongoose.model(
       name: String,
       username: { type: String, unique: true, sparse: true },
       email: { type: String, unique: true, required: true },
-      passwordHash: { type: String, required: true },
+      passwordHash: String,
+      socialId: { type: String, unique: true, sparse: true },
     },
     timestamps,
   ),
@@ -44,6 +45,9 @@ notes.index({ eventId: 1, submissionId: 1 }, { unique: true });
 export const Message = mongoose.model("Message", notes);
 const personalSchema = new Schema(
   {
+    photos: { type: [Buffer], select: false, default: undefined },
+    photoCount: Number,
+    invite: { type: String, unique: true, sparse: true },
     owner: { type: Schema.Types.ObjectId, required: true },
     sender: { type: String, required: true },
     body: { type: String, required: true },
@@ -59,6 +63,11 @@ const deliverySchema = new Schema(
   {
     memory: { type: Schema.Types.ObjectId, required: true },
     owner: { type: Schema.Types.ObjectId, required: true },
+    status: { type: String, enum: ["pending", "accepted", "declined"] },
+    kind: String,
+    photoCount: Number,
+    memoryDate: Date,
+    letterId: String,
     receiver: { type: Schema.Types.ObjectId, required: true },
     sender: String,
     recipient: String,
@@ -66,6 +75,10 @@ const deliverySchema = new Schema(
     emoji: String,
   },
   timestamps,
+);
+deliverySchema.index(
+  { owner: 1, letterId: 1 },
+  { unique: true, partialFilterExpression: { letterId: { $type: "string" } } },
 );
 deliverySchema.index({ memory: 1, receiver: 1 }, { unique: true });
 deliverySchema.index({ owner: 1, _id: -1 });

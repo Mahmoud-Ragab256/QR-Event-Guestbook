@@ -6,9 +6,10 @@ import express from "express";
 import session from "express-session";
 import MongoStore from "connect-mongo";
 import rateLimit from "express-rate-limit";
+import { Social } from "./social";
 import { Api } from "./api";
 import { connect } from "./models";
-@Module({ controllers: [Api] })
+@Module({ controllers: [Api, Social] })
 class App {}
 async function main() {
   const secret = process.env.SESSION_SECRET;
@@ -18,6 +19,7 @@ async function main() {
   const app = await NestFactory.create(App, { bodyParser: false });
   const server = app.getHttpAdapter().getInstance();
   if (process.env.TRUST_PROXY === "1") server.set("trust proxy", 1);
+  app.use("/api/memories", express.json({ limit: "6mb" }));
   app.use(express.json({ limit: "12kb" }));
   app.use(
     (
@@ -46,7 +48,10 @@ async function main() {
       legacyHeaders: false,
       message: { message: "Too many attempts. Please try again later." },
     });
-  app.use(["/api/auth/login", "/api/auth/register"], limit(35));
+  app.use(
+    ["/api/auth/login", "/api/auth/register", "/api/auth/social"],
+    limit(35),
+  );
   const guestLimit = limit(60);
   app.use(
     "/api/public",

@@ -119,7 +119,36 @@ test("personal folders, unique handles and private sharing", async () => {
   assert.equal((await share(a, names[1].toUpperCase())).status, 201);
   await share(a, names[1]);
   assert.equal((await list(a, "sent")).length, 1);
-  assert.equal((await list(b, "received"))[0].sender, names[0]);
+  const invite = (await list(b, "invitations"))[0];
+  assert.equal(invite.sender, names[0]);
+  assert.equal(invite.body, undefined);
+  assert.equal((await list(b, "shared")).length, 0);
+  assert.equal(
+    (await c("invitations/" + invite._id, "PATCH", { status: "accepted" }))
+      .status,
+    404,
+  );
+  assert.equal(
+    (await b("invitations/" + invite._id, "PATCH", { status: "accepted" }))
+      .status,
+    200,
+  );
+  assert.equal((await list(b, "shared"))[0].sender, names[0]);
+  const qr = await a("memories/" + note._id + "/qr", "POST");
+  const token = qr.data.path.split("/").pop();
+  const group = await c("invitations/" + token + "/open", "POST");
+  assert.equal(group.data.status, "pending");
+  await c("invitations/" + group.data._id, "PATCH", { status: "accepted" });
+  assert.equal((await list(c, "shared")).length, 1);
+  await b("notes", "POST", {
+    username: names[0],
+    body: "A letter",
+    emoji: "💜",
+    submissionId: randomUUID(),
+  });
+  const letter = (await list(a, "invitations"))[0];
+  await a("invitations/" + letter._id, "PATCH", { status: "accepted" });
+  assert.equal((await list(a, "received"))[0].body, "A letter");
   assert.equal((await list(b, "mine")).length, 0);
   assert.equal((await list(c, "received")).length, 0);
 });

@@ -34,7 +34,7 @@ try {
       throw Error("Horizontal overflow");
   }
   await host
-    .getByRole("link", { name: "Create your guestbook", exact: true })
+    .getByRole("link", { name: "Start my notebook", exact: true })
     .click();
   await host.getByLabel(/^Username/).fill("host_" + randomUUID().slice(0, 8));
   await host.getByLabel("Your name").fill("Preview Host");
@@ -95,15 +95,55 @@ try {
   await host
     .getByLabel("What do you want to remember?")
     .fill("Our first gathering");
+  const fixture = new PNG({ width: 24, height: 24 });
+  fixture.data.fill(180);
+  const buffer = PNG.sync.write(fixture);
+  await host
+    .getByLabel("Attach photos")
+    .setInputFiles(
+      Array.from({ length: 4 }, (_, i) => ({
+        name: i + ".png",
+        mimeType: "image/png",
+        buffer,
+      })),
+    );
+  await expect(
+    host.getByRole("button", { name: "Remove photo 4" }),
+  ).toBeVisible();
   await host.getByText("Save to my memories").click();
+  await expect(host.locator(".photoStack img")).toHaveCount(3);
+  await host.getByText("View all 4 photos").click();
+  await expect(host.locator(".gallery img")).toHaveCount(4);
+  await expect
+    .poll(() =>
+      host
+        .locator(".gallery img")
+        .first()
+        .evaluate((i) => i.naturalWidth),
+    )
+    .toBeGreaterThan(0);
   await host.getByText("Share memory").click();
+  await host.getByText("Create group QR invite").click();
+  await expect(
+    host.getByRole("img", { name: "Scan to join this memory" }),
+  ).toBeVisible();
   await host.getByLabel("Recipient username").fill("@" + friend);
   await host.getByText("Send memory", { exact: true }).click();
   await expect(host.getByRole("status")).toContainText(friend);
   await host.getByRole("button", { name: "Sent by me" }).click();
   await expect(host.locator("article")).toContainText(friend);
-  await guest.getByRole("button", { name: "Sent to me" }).click();
+  await guest.getByRole("button", { name: "Invitations" }).click();
+  await guest.getByRole("button", { name: "Accept", exact: true }).click();
+  await guest.getByRole("button", { name: "Shared memories" }).click();
   await expect(guest.locator("article")).toContainText("Our first gathering");
+  await expect
+    .poll(() =>
+      guest
+        .locator(".photoStack img")
+        .first()
+        .evaluate((i) => i.naturalWidth),
+    )
+    .toBeGreaterThan(0);
   if (errors.length) throw Error(errors.join("\n"));
   console.log(
     "Browser journey passed on desktop and mobile, including decoded QR and live wall refresh.",

@@ -1,4 +1,4 @@
-﻿# GatherNote
+# GatherNote
 
 A QR event guestbook for collecting short notes, moderating them, and displaying approved memories on a live wall.
 
@@ -40,3 +40,15 @@ With the full application running, use a disposable development database for tes
 - `landing/app/page.tsx` and `landing/app/landing.css` contain the public landing page.
 - `client/src/guest.tsx` and `client/src/host.tsx` implement the guest and host journeys.
 - `shared/contracts.ts`, `server/api.ts` and `server/models.ts` define validation, endpoints and database indexes.
+
+## Social sign-in, shared memories and photo notes
+
+Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET for a Google web application. Set FACEBOOK_CLIENT_ID and FACEBOOK_CLIENT_SECRET for a Meta app with Facebook Login. Register these exact callback URLs with the respective provider, substituting your PUBLIC_URL for the local origin when deployed:
+
+- http://localhost:3000/api/auth/social/google/callback
+- http://localhost:3000/api/auth/social/facebook/callback
+
+Restart the API after configuring credentials. Accounts are identified by the provider and its user ID. An email already registered by a different method retains its original sign-in. Social accounts choose a username on their first notebook visit.
+
+Write a personal memory with up to ten JPEG, PNG or WebP photos. Open Share memory to invite a username or create a reusable group QR. Each recipient decides independently, immediately or later from Invitations. Accepted memories appear under Shared memories; accepted letters appear under Notes to me. Previously delivered items remain in their original inbox. Photo files are resized and re-encoded, stored in MongoDB and served through authenticated routes.
+

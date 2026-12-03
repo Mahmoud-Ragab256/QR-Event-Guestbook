@@ -46,11 +46,26 @@ export const usernameSchema = z
   .max(24)
   .regex(/^[\p{L}\p{N}_]+$/u, "Use 3–24 letters, numbers or underscores.");
 export const memorySchema = z.object({
+  photos: z
+    .array(
+      z
+        .string()
+        .max(520000)
+        .regex(/^[A-Za-z0-9+/]+=*$/),
+    )
+    .max(10)
+    .optional(),
   body: z.string().trim().min(1).max(500),
   emoji: z.enum(emojis),
   submissionId: z.uuid(),
 });
 export interface PersonalNote {
+  createdAt: string;
+  memoryDate?: string;
+  memory?: string;
+  photoCount?: number;
+  kind?: string;
+  status?: "accepted" | "declined" | "pending";
   _id: string;
   body: string;
   emoji: string;

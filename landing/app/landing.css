@@ -291,3 +291,16 @@
     font-size: 16px;
   }
 }
+
+.paths {
+  padding-block: 24px 52px;
+}
+.paths .steps {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.paths h2 {
+  margin: 16px 0 8px;
+}
+.paths .action {
+  margin-top: 18px;
+}

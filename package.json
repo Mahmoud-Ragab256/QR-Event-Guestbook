@@ -3,16 +3,16 @@
   "private": true,
   "scripts": {
     "dev": "concurrently -k \"npm:api\" \"npm:client\" \"npm:landing\"",
-    "api": "npm run build:api \u0026\u0026 node dist/server/main.js",
+    "api": "npm run build:api && node dist/server/main.js",
     "client": "vite client --config client/vite.config.ts",
     "landing": "next dev landing -p 3000",
     "build:api": "tsc -p server",
     "build:client": "vite build client --config client/vite.config.ts",
     "build:landing": "next build landing",
-    "build": "npm run build:api \u0026\u0026 npm run build:client \u0026\u0026 npm run build:landing",
-    "typecheck": "tsc -p client \u0026\u0026 tsc -p server --noEmit",
-    "seed": "npm run build:api \u0026\u0026 node dist/server/seed.js",
-    "test": "node --test tests/journey.mjs",
+    "build": "npm run build:api && npm run build:client && npm run build:landing",
+    "typecheck": "tsc -p client && tsc -p server --noEmit",
+    "seed": "npm run build:api && node dist/server/seed.js",
+    "test": "npm run build:api && node --test tests/journey.mjs tests/social.mjs",
     "start": "concurrently -k \"next start landing -p 3000\" \"vite preview client --config client/vite.config.ts --port 5173\" \"node dist/server/main.js\""
   },
   "dependencies": {
@@ -41,6 +41,7 @@
     "react-router-dom": "^7",
     "reflect-metadata": "^0.2",
     "rxjs": "^7",
+    "sharp": "^0.34.5",
     "zod": "^4"
   },
   "devDependencies": {
@@ -63,3 +64,4 @@
     "vite": "^6"
   }
 }
+

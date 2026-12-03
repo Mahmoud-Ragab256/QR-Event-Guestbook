@@ -38,6 +38,24 @@ export function Auth({ register }: { register: boolean }) {
   const nav = useNavigate(),
     qc = useQueryClient(),
     act = useAction();
+  const next = new URLSearchParams(location.search).get("next") || "";
+  const resume =
+    /^(?:\/invite\/[\da-f-]{36}|\/dashboard\/memories(?:\?mode=note)?)$/.test(
+      next,
+    )
+      ? next
+      : "";
+  const providers = useQuery({
+    queryKey: ["social"],
+    queryFn: () => api<Record<string, boolean>>("auth/social"),
+  });
+  const socialMessage: Record<string, string> = {
+    retry: "Sign-in was canceled or expired. Try again.",
+    email: "Allow email access to create your account.",
+    existing:
+      "An account already uses this email. Use its original sign-in method.",
+    unavailable: "Social sign-in is unavailable on this server.",
+  };
   const f = useForm<{
     name?: string;
     username?: string;
@@ -50,6 +68,32 @@ export function Auth({ register }: { register: boolean }) {
     <section className="narrow">
       <span className="label">HOST ACCOUNT</span>
       <h1>{register ? "Create your account" : "Welcome back."}</h1>
+      <div className="row">
+        {["google", "facebook"].map((p) =>
+          providers.data?.[p] ? (
+            <a
+              className="action alt"
+              key={p}
+              href={
+                "/api/auth/social/" + p + "?next=" + encodeURIComponent(resume)
+              }
+            >
+              Continue with {p === "google" ? "Google" : "Facebook"}
+            </a>
+          ) : (
+            <button type="button" key={p} disabled>
+              {p === "google" ? "Google" : "Facebook"} · unavailable
+            </button>
+          ),
+        )}
+      </div>
+      {socialMessage[
+        new URLSearchParams(location.search).get("social") || ""
+      ] && (
+        <p role="alert">
+          {socialMessage[new URLSearchParams(location.search).get("social")!]}
+        </p>
+      )}
       <form
         className="panel"
         onSubmit={f.handleSubmit((values) =>
@@ -61,7 +105,7 @@ export function Auth({ register }: { register: boolean }) {
             );
             qc.clear();
             qc.setQueryData(["me"], me);
-            nav("/dashboard");
+            nav(resume || "/dashboard");
           }),
         )}
       >
@@ -101,7 +145,13 @@ export function Auth({ register }: { register: boolean }) {
           {act.busy ? "Please wait…" : register ? "Create account" : "Sign in"}{" "}
           <ArrowRight size={16} />
         </button>
-        <Link className="quiet" to={register ? "/login" : "/register"}>
+        <Link
+          className="quiet"
+          to={
+            (register ? "/login" : "/register") +
+            (resume ? "?next=" + encodeURIComponent(resume) : "")
+          }
+        >
           {register ? "Already a host? Sign in" : "Create a host account"}
         </Link>
       </form>
@@ -115,7 +165,15 @@ export function Protected() {
     retry: false,
   });
   if (q.error instanceof ApiError && q.error.status === 401)
-    return <Navigate to="/login" replace />;
+    return (
+      <Navigate
+        to={
+          "/login?next=" +
+          encodeURIComponent(location.pathname + location.search)
+        }
+        replace
+      />
+    );
   if (q.error || !q.data) return <State error={q.error} retry={q.refetch} />;
   return <Outlet />;
 }

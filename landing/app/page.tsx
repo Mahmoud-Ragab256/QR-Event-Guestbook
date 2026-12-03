@@ -69,32 +69,41 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             className="pitch"
           >
-            <span className="pill">
-              <Sparkles size={15} /> THE DIGITAL EVENT GUESTBOOK
-            </span>
+            <motion.span
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              className="pill"
+            >
+              <Sparkles size={15} /> YOUR PERSONAL MEMORY NOTEBOOK
+            </motion.span>
             <h1>
-              Every guest.
-              <br />A little <em>memory.</em>
+              Keep a moment.
+              <br />
+              Send a <em>little note.</em>
             </h1>
             <p>
-              Turn the words from your favorite people into a guestbook you can
-              keep. One QR code, a few heartfelt notes, and a wall full of
-              memories.
+              Save your stories with photos, invite friends into a shared
+              memory, or write someone a note in your own words.
             </p>
             <div className="row">
               <a className="action" href="/register">
-                Create your guestbook <ArrowRight size={18} />
+                Start my notebook <ArrowRight size={18} />
               </a>
               <a className="action alt" href="/demo">
                 <Play size={16} /> Try the demo
               </a>
             </div>
             <small>
-              <ScanLine size={15} /> No guest sign-up needed
+              <ScanLine size={15} /> Share memories by invitation
             </small>
           </motion.div>
           <div className="art" ref={ref} aria-label="Demo memory wall">
-            <div className="sheet">
+            <motion.div
+              className="sheet"
+              initial={{ opacity: 0, scale: 0.92, rotate: -3 }}
+              animate={{ opacity: 1, scale: 1, rotate: 2 }}
+              transition={{ type: "spring", duration: 0.75 }}
+            >
               <div className="rings">
                 {Array.from({ length: 8 }, (_, i) => (
                   <i key={i} />
@@ -126,10 +135,53 @@ export default function Home() {
                 ))}
                 <Star className="doodle" size={43} />
               </div>
-            </div>
+            </motion.div>
             <span className="artCaption hand">
               <ArrowDownRight size={24} /> Little notes, big feelings.
             </span>
+          </div>
+        </section>
+        <section className="paths wrap">
+          <div className="steps">
+            {(
+              [
+                [
+                  BookHeart,
+                  "My memory notebook",
+                  "Keep the photos, the date, and the story. Share a QR invitation when you want someone to keep it too.",
+                  "Open my notebook",
+                  "/dashboard/memories",
+                ],
+                [
+                  Feather,
+                  "A note for someone",
+                  "Write to a friend by username. Your words arrive as a paper note they can accept and keep.",
+                  "Write a personal note",
+                  "/dashboard/memories?mode=note",
+                ],
+              ] as const
+            ).map(([Icon, title, body, cta, href], i) => (
+              <motion.article
+                key={title}
+                initial={{ opacity: 0, y: 22, rotate: i ? 2 : -2 }}
+                whileInView={{ opacity: 1, y: 0, rotate: 0 }}
+                whileHover={{ y: -4 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.08 }}
+              >
+                <motion.div
+                  whileHover={{ rotate: 10, scale: 1.1 }}
+                  className={"stepIcon bg" + i}
+                >
+                  <Icon />
+                </motion.div>
+                <h2>{title}</h2>
+                <p>{body}</p>
+                <a className="action alt" href={href}>
+                  {cta} <ArrowRight size={16} />
+                </a>
+              </motion.article>
+            ))}
           </div>
         </section>
         <section id="how" className="how">
@@ -141,6 +193,8 @@ export default function Home() {
                 <motion.article
                   initial={{ opacity: 0.5, y: 10 }}
                   whileInView={{ opacity: 1, y: 0 }}
+                  whileHover={{ y: -4 }}
+                  transition={{ delay: i * 0.08 }}
                   viewport={{ once: true }}
                   key={title}
                 >
