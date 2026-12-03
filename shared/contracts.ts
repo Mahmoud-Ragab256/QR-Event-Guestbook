@@ -7,13 +7,59 @@ export const types = [
   "Other",
 ] as const;
 export const themes = ["Lavender", "Peach", "Mint"] as const;
-export const emojis = ["💜", "✨", "🎉", "🥹", "🌻", "🫶"] as const;
+export const emojis = [
+  "💜",
+  "✨",
+  "🎉",
+  "🥹",
+  "🌻",
+  "🫶",
+  "🌸",
+  "📸",
+  "🎂",
+  "🌙",
+  "☕",
+  "💌",
+  "🤍",
+  "🌈",
+  "🦋",
+  "🎓",
+  "😂",
+  "🥳",
+  "🌊",
+  "🍰",
+  "🎶",
+  "🪩",
+  "🏡",
+  "🌷",
+] as const;
 export const loginSchema = z.object({
   email: z.email().trim().toLowerCase(),
   password: z.string().min(1).max(128),
 });
+export const usernameSchema = z
+  .string()
+  .trim()
+  .normalize()
+  .toLowerCase()
+  .min(3)
+  .max(24)
+  .regex(/^[\p{L}\p{N}_]+$/u, "Use 3–24 letters, numbers or underscores.");
+export const memorySchema = z.object({
+  body: z.string().trim().min(1).max(500),
+  emoji: z.enum(emojis),
+  submissionId: z.uuid(),
+});
+export interface PersonalNote {
+  _id: string;
+  body: string;
+  emoji: string;
+  sender: string;
+  recipient?: string;
+}
 export const registerSchema = loginSchema.extend({
   name: z.string().trim().min(1).max(50),
+  username: usernameSchema,
   password: z
     .string()
     .min(8)
@@ -55,6 +101,7 @@ export interface Page {
   next: string | null;
 }
 export interface Host {
+  username?: string;
   id: string;
   name: string;
   email: string;

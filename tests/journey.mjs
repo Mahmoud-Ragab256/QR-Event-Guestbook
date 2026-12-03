@@ -29,6 +29,7 @@ test("host isolation, idempotency, public visibility and closed guestbook", asyn
       (
         await c("auth/register", "POST", {
           name: "Journey check",
+          username: "host_" + randomUUID().slice(0, 12).replace("-", ""),
           email: randomUUID() + "@example.test",
           password: "Test-only-123",
         })
@@ -84,4 +85,41 @@ test("host isolation, idempotency, public visibility and closed guestbook", asyn
   );
   assert.equal((await guest(msg)).status, 200);
   assert.equal((await owner(item, "DELETE")).status, 200);
+});
+
+test("personal folders, unique handles and private sharing", async () => {
+  const [a, b, c] = [client(), client(), client()];
+  const names = Array.from(
+    { length: 3 },
+    () => "user_" + randomUUID().slice(0, 8),
+  );
+  const register = (agent, username) =>
+    agent("auth/register", "POST", {
+      username,
+      name: "Test",
+      email: randomUUID() + "@example.test",
+      password: "Test-only-123",
+    });
+  for (const [i, agent] of [a, b, c].entries())
+    assert.equal((await register(agent, names[i])).status, 201);
+  assert.equal((await register(client(), names[0].toUpperCase())).status, 409);
+  const { data: note, status } = await a("memories", "POST", {
+    body: "ذكرى خاصة",
+    emoji: "🌙",
+    submissionId: randomUUID(),
+  });
+  assert.equal(status, 201);
+  const list = async (agent, folder) =>
+    (await agent("memories?folder=" + folder)).data.items;
+  assert.equal((await list(b, "received")).length, 0);
+  assert.equal((await list(a, "mine")).length, 1);
+  const share = (agent, username) =>
+    agent("memories/" + note._id + "/share", "POST", { username });
+  assert.equal((await share(b, names[2])).status, 404);
+  assert.equal((await share(a, names[1].toUpperCase())).status, 201);
+  await share(a, names[1]);
+  assert.equal((await list(a, "sent")).length, 1);
+  assert.equal((await list(b, "received"))[0].sender, names[0]);
+  assert.equal((await list(b, "mine")).length, 0);
+  assert.equal((await list(c, "received")).length, 0);
 });

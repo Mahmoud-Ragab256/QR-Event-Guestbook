@@ -21,11 +21,13 @@ import { isObjectIdOrHexString } from "mongoose";
 import { z } from "zod";
 import {
   eventSchema,
+  usernameSchema,
+  memorySchema,
   registerSchema,
   loginSchema,
   noteSchema,
 } from "../shared/contracts";
-import { User, Event, Message } from "./models";
+import { User, Event, Message, Personal, Delivery } from "./models";
 declare module "express-session" {
   interface SessionData {
     uid: string;
@@ -92,15 +94,17 @@ export class Api {
     @Req() req: Request,
     @Body() body: unknown,
   ) {
-    const { name, email, password } = parse(registerSchema, body);
+    const { name, username, email, password } = parse(registerSchema, body);
     const passwordHash = await bcrypt.hash(password, 12);
     try {
-      const user = await User.create({ name, email, passwordHash });
+      const user = await User.create({ name, username, email, passwordHash });
       await start(req, user.id);
-      return { id: user.id, name, email };
+      return { id: user.id, name, username, email };
     } catch (e) {
       if (duplicate(e))
-        throw new ConflictException("That email is already registered.");
+        throw new ConflictException(
+          "That email or username is already registered.",
+        );
       throw e;
     }
   }
@@ -110,12 +114,117 @@ export class Api {
     if (!user || !(await bcrypt.compare(password, user.passwordHash)))
       throw new UnauthorizedException("Email or password is incorrect.");
     await start(req, user.id);
-    return { id: user.id, name: user.name, email };
+    return { id: user.id, name: user.name, username: user.username, email };
   }
   @Get("auth/me") async me(@Req() req: Request) {
     const user = await User.findById(uid(req));
     if (!user) throw new UnauthorizedException();
-    return { id: user.id, name: user.name, email: user.email };
+    return {
+      id: user.id,
+      name: user.name,
+      username: user.username,
+      email: user.email,
+    };
+  }
+  @Patch("auth/username") async claim(
+    @Req() req: Request,
+    @Body() body: unknown,
+  ) {
+    const id = uid(req);
+    const { username } = parse(z.object({ username: usernameSchema }), body);
+    try {
+      const user = await User.findOneAndUpdate(
+        { _id: id, username: { $exists: false } },
+        { username },
+        { new: true },
+      );
+      if (!user) throw new ConflictException("Username already set.");
+      return { id: user.id, name: user.name, email: user.email, username };
+    } catch (err) {
+      if (duplicate(err))
+        throw new ConflictException("Username already taken.");
+      throw err;
+    }
+  }
+  @Post("memories") async saveMemory(
+    @Req() req: Request,
+    @Body() body: unknown,
+  ) {
+    const owner = uid(req);
+    const data = parse(memorySchema, body);
+    const user = await User.findById(owner);
+    if (!user?.username)
+      throw new BadRequestException("Choose your username first.");
+    const key = { owner, submissionId: data.submissionId };
+    try {
+      const note = await Personal.findOneAndUpdate(
+        key,
+        { $setOnInsert: { ...data, owner, sender: user.username } },
+        { upsert: true, new: true },
+      );
+      return { _id: note._id };
+    } catch (err) {
+      if (!duplicate(err)) throw err;
+      return Personal.findOne(key).select("_id");
+    }
+  }
+  @Post("memories/:id/share") async shareMemory(
+    @Req() req: Request,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    const owner = uid(req);
+    valid(id);
+    const { username } = parse(z.object({ username: usernameSchema }), body);
+    const note = await Personal.findOne({ _id: id, owner });
+    if (!note) throw new NotFoundException("Memory not found.");
+    const target = await User.findOne({ username });
+    if (!target) throw new NotFoundException("No account has that username.");
+    if (target.id === owner)
+      throw new BadRequestException("This memory is already in your notebook.");
+    const key = { memory: note._id, receiver: target._id };
+    try {
+      await Delivery.updateOne(
+        key,
+        {
+          $setOnInsert: {
+            ...key,
+            owner,
+            sender: note.sender,
+            recipient: username,
+            body: note.body,
+            emoji: note.emoji,
+          },
+        },
+        { upsert: true },
+      );
+    } catch (err) {
+      if (!duplicate(err)) throw err;
+    }
+    return { ok: true };
+  }
+  @Get("memories") async memories(
+    @Req() req: Request,
+    @Query("folder") folder: string,
+    @Query("cursor") cursor?: string,
+  ) {
+    const owner = uid(req);
+    parse(z.enum(["mine", "sent", "received"]), folder);
+    if (cursor) valid(cursor);
+    const after = cursor ? { _id: { $lt: cursor } } : {};
+    const options = { sort: { _id: -1 as const }, limit: 25 };
+    const fields = "sender recipient body emoji";
+    const items =
+      folder === "mine"
+        ? await Personal.find({ owner, ...after }, fields, options).lean()
+        : await Delivery.find(
+            { [folder === "sent" ? "owner" : "receiver"]: owner, ...after },
+            fields,
+            options,
+          ).lean();
+    const more = items.length > 24;
+    if (more) items.pop();
+    return { items, next: more ? items.at(-1)!._id.toString() : null };
   }
   @Post("auth/logout") async logout(@Req() req: Request) {
     await new Promise<void>((ok, no) =>

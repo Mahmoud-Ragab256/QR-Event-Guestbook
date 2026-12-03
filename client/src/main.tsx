@@ -11,6 +11,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { motion, MotionConfig } from "motion/react";
 import { Brand } from "../../shared/Brand";
+import { Notebook } from "./notebook";
 import { Public } from "./guest";
 import { Auth, Protected, Dashboard, Editor, Manage } from "./host";
 import { api, useAction, entrance } from "./ui";
@@ -62,6 +63,7 @@ function App() {
             element={<Auth key="login" register={false} />}
           />
           <Route element={<Protected />}>
+            <Route path="/dashboard/memories" element={<Notebook />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/dashboard/events/new" element={<Editor />} />
             <Route path="/dashboard/events/:id" element={<Manage />} />

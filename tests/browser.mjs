@@ -1,4 +1,4 @@
-﻿import { chromium, expect } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 import { PNG } from "pngjs";
 import jsQR from "jsqr";
 import fs from "node:fs/promises";
@@ -36,6 +36,7 @@ try {
   await host
     .getByRole("link", { name: "Create your guestbook", exact: true })
     .click();
+  await host.getByLabel(/^Username/).fill("host_" + randomUUID().slice(0, 8));
   await host.getByLabel("Your name").fill("Preview Host");
   await host.getByLabel("Email address").fill(randomUUID() + "@example.test");
   await host.getByLabel("Password").fill("Test-only-123");
@@ -81,6 +82,28 @@ try {
   await guest.getByText("Open memory wall").click();
   await guest.getByRole("button", { name: "Approve" }).click();
   await expect(guest.locator("article").getByText("Demo memory")).toBeVisible();
+  const friend = "friend_" + randomUUID().slice(0, 8);
+  await guest.goto(base + "/register");
+  await guest.getByLabel("Your name").fill("Friend");
+  await guest.getByLabel(/^Username/).fill(friend);
+  await guest.getByLabel("Email address").fill(randomUUID() + "@example.test");
+  await guest.getByLabel("Password").fill("Test-only-123");
+  await guest.getByRole("button", { name: "Create account" }).click();
+  await guest.getByText("Open my notebook").click();
+  await host.goto(base + "/dashboard/memories");
+  await host.getByText("Write a memory").click();
+  await host
+    .getByLabel("What do you want to remember?")
+    .fill("Our first gathering");
+  await host.getByText("Save to my memories").click();
+  await host.getByText("Share memory").click();
+  await host.getByLabel("Recipient username").fill("@" + friend);
+  await host.getByText("Send memory", { exact: true }).click();
+  await expect(host.getByRole("status")).toContainText(friend);
+  await host.getByRole("button", { name: "Sent by me" }).click();
+  await expect(host.locator("article")).toContainText(friend);
+  await guest.getByRole("button", { name: "Sent to me" }).click();
+  await expect(guest.locator("article")).toContainText("Our first gathering");
   if (errors.length) throw Error(errors.join("\n"));
   console.log(
     "Browser journey passed on desktop and mobile, including decoded QR and live wall refresh.",

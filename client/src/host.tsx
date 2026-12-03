@@ -38,7 +38,12 @@ export function Auth({ register }: { register: boolean }) {
   const nav = useNavigate(),
     qc = useQueryClient(),
     act = useAction();
-  const f = useForm<{ name?: string; email: string; password: string }>({
+  const f = useForm<{
+    name?: string;
+    username?: string;
+    email: string;
+    password: string;
+  }>({
     resolver: zodResolver(register ? registerSchema : loginSchema),
   });
   return (
@@ -63,6 +68,19 @@ export function Auth({ register }: { register: boolean }) {
         {register && (
           <Field label="Your name" error={f.formState.errors.name?.message}>
             <input dir="auto" autoComplete="name" {...f.register("name")} />
+          </Field>
+        )}
+        {register && (
+          <Field label="Username" error={f.formState.errors.username?.message}>
+            <input
+              autoComplete="username"
+              maxLength={24}
+              {...f.register("username")}
+            />
+            <small>
+              3–24 letters, numbers or underscores. Friends use this to send you
+              memories.
+            </small>
           </Field>
         )}
         <Field label="Email address" error={f.formState.errors.email?.message}>
@@ -109,6 +127,11 @@ export function Dashboard() {
   return (
     <section>
       <span className="label">HOST DASHBOARD</span>
+      <div>
+        <Link className="action alt" to="/dashboard/memories">
+          Open my notebook →
+        </Link>
+      </div>
       <div className="tools">
         <h1>Your guestbooks</h1>
         <Link className="action" to="/dashboard/events/new">
