@@ -14,6 +14,7 @@ type Provider = "google" | "facebook";
 declare module "express-session" {
   interface SessionData {
     oauth?: {
+      mode: "login" | "register";
       state: string;
       provider: Provider;
       expires: number;
@@ -73,10 +74,13 @@ export class Social {
     @Req() req: Request,
     @Res() res: Response,
   ) {
+    const mode = req.query?.mode === "register" ? "register" : "login";
     const c = config(p);
-    if (!c.id || !c.secret) return res.redirect("/login?social=unavailable");
+    if (!c.id || !c.secret)
+      return res.redirect("/" + mode + "?social=unavailable");
     const state = randomBytes(32).toString("hex");
     req.session.oauth = {
+      mode,
       state,
       provider: p,
       next: safeNext(next),
@@ -112,6 +116,13 @@ export class Social {
       flow.expires < Date.now()
     )
       return res.redirect("/login?social=retry");
+    const failure = (reason: string) =>
+      res.redirect(
+        "/" +
+          flow.mode +
+          "?" +
+          new URLSearchParams({ social: reason, next: flow.next }),
+      );
     try {
       const token = await fetch(c.token, {
         method: "POST",
@@ -137,13 +148,15 @@ export class Social {
       if (typeof subject !== "string" || !subject) throw Error();
       const socialId = p + ":" + subject;
       let user = await User.findOne({ socialId });
+      if (user && flow.mode === "register") return failure("linked");
       if (!user) {
+        if (flow.mode === "login") return failure("missing");
         const email =
           typeof profile.email === "string"
             ? profile.email.trim().toLowerCase()
             : "";
         if (!email || (p === "google" && profile.email_verified !== true))
-          return res.redirect("/login?social=email");
+          return failure("email");
         try {
           user = await User.create({
             socialId,
@@ -153,7 +166,7 @@ export class Social {
         } catch (error) {
           if ((error as { code?: number }).code !== 11000) throw error;
           user = await User.findOne({ socialId });
-          if (!user) return res.redirect("/login?social=existing");
+          if (!user) return failure("existing");
         }
       }
       await new Promise<void>((ok, no) =>
@@ -162,7 +175,7 @@ export class Social {
       req.session.uid = user.id;
       return res.redirect(flow.next);
     } catch {
-      return res.redirect("/login?social=retry");
+      return failure("retry");
     }
   }
 }

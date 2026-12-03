@@ -50,6 +50,10 @@ export function Auth({ register }: { register: boolean }) {
     queryFn: () => api<Record<string, boolean>>("auth/social"),
   });
   const socialMessage: Record<string, string> = {
+    missing:
+      "No GatherNote account is linked to this profile yet. Choose Sign up to create one.",
+    linked:
+      "This profile already has a GatherNote account. Choose Sign in to open it.",
     retry: "Sign-in was canceled or expired. Try again.",
     email: "Allow email access to create your account.",
     existing:
@@ -66,27 +70,56 @@ export function Auth({ register }: { register: boolean }) {
   });
   return (
     <section className="narrow">
-      <span className="label">HOST ACCOUNT</span>
-      <h1>{register ? "Create your account" : "Welcome back."}</h1>
+      <nav className="auth-switch" aria-label="Account access">
+        {[
+          ["/login", "Sign in"],
+          ["/register", "Sign up"],
+        ].map(([url, label]) => (
+          <Link
+            key={url}
+            aria-current={
+              url === (register ? "/register" : "/login") ? "page" : undefined
+            }
+            to={url + (resume ? "?next=" + encodeURIComponent(resume) : "")}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <h1>{register ? "Create your account" : "Sign in to GatherNote"}</h1>
+      <p className="auth-intro">
+        {register
+          ? "Choose a username so friends can send you memories."
+          : "Open your notebook, shared memories, and invitations."}
+      </p>
       <div className="row">
-        {["google", "facebook"].map((p) =>
-          providers.data?.[p] ? (
+        {["google", "facebook"]
+          .filter((p) => providers.data?.[p])
+          .map((p) => (
             <a
               className="action alt"
               key={p}
               href={
-                "/api/auth/social/" + p + "?next=" + encodeURIComponent(resume)
+                "/api/auth/social/" +
+                p +
+                "?mode=" +
+                (register ? "register" : "login") +
+                "&next=" +
+                encodeURIComponent(resume)
               }
             >
-              Continue with {p === "google" ? "Google" : "Facebook"}
+              {register ? "Sign up" : "Sign in"} with{" "}
+              {p === "google" ? "Google" : "Facebook"}
             </a>
-          ) : (
-            <button type="button" key={p} disabled>
-              {p === "google" ? "Google" : "Facebook"} · unavailable
-            </button>
-          ),
-        )}
+          ))}
       </div>
+      {providers.isSuccess &&
+        Object.values(providers.data).every((v) => !v) && (
+          <p className="auth-hint">
+            Google and Facebook sign-in aren’t configured here yet. You can{" "}
+            {register ? "create an account" : "sign in"} with email below.
+          </p>
+        )}
       {socialMessage[
         new URLSearchParams(location.search).get("social") || ""
       ] && (
@@ -152,7 +185,9 @@ export function Auth({ register }: { register: boolean }) {
             (resume ? "?next=" + encodeURIComponent(resume) : "")
           }
         >
-          {register ? "Already a host? Sign in" : "Create a host account"}
+          {register
+            ? "Already have an account? Sign in"
+            : "New to GatherNote? Sign up"}
         </Link>
       </form>
     </section>

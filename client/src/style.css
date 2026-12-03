@@ -296,3 +296,30 @@ legend {
 .note .album button {
   margin-top: 6px;
 }
+
+.auth-switch {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  background: var(--lavender);
+  border-radius: 14px;
+}
+.auth-switch a {
+  min-width: 92px;
+  padding: 10px 18px;
+  text-align: center;
+  border-radius: 10px;
+  text-decoration: none;
+  font-weight: 650;
+}
+.auth-switch a[aria-current="page"] {
+  background: var(--ink);
+  color: white;
+}
+.auth-intro {
+  margin: 12px 0 20px;
+}
+.auth-hint {
+  color: #645669;
+  font-size: 0.9rem;
+}

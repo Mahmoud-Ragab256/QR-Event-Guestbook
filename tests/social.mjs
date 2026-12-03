@@ -22,6 +22,7 @@ test("both providers validate state and reuse the provider identity with simulat
       },
     };
     const req = {
+      query: { mode: "login" },
       session: {
         regenerate(cb) {
           delete this.oauth;
@@ -50,8 +51,13 @@ test("both providers validate state and reuse the provider identity with simulat
       ),
     );
     try {
+      social.begin(provider, "/dashboard/memories", req, res);
+      await social.finish(provider, req.session.oauth.state, "code", req, res);
+      assert.match(location, /social=missing/);
+      assert.equal(req.session.uid, undefined);
       let uid;
       for (let i = 0; i < 2; i++) {
+        req.query.mode = i === 0 ? "register" : "login";
         social.begin(provider, "/dashboard/memories", req, res);
         await social.finish(
           provider,
