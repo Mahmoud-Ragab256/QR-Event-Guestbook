@@ -52,3 +52,7 @@ Restart the API after configuring credentials. Accounts are identified by the pr
 
 Write a personal memory with up to ten JPEG, PNG or WebP photos. Open Share memory to invite a username or create a reusable group QR. Each recipient decides independently, immediately or later from Invitations. Accepted memories appear under Shared memories; accepted letters appear under Notes to me. Previously delivered items remain in their original inbox. Photo files are resized and re-encoded, stored in MongoDB and served through authenticated routes.
 
+
+## Mobile app
+
+The Flutter companion for Android and iOS shares this backend. See [mobile setup](mobile/README.md) for device configuration, tests, and build commands.
